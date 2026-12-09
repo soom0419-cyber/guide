@@ -64,7 +64,11 @@
   const norm = t => String(t || '').toLowerCase().replace(/\s+/g, '');
   const searchOk = s => {
     const q = norm(state.search);
-    return !q || norm([s.name_sjg, s.name_kr, s.aw26_item_code, s.ss27_item_code].join(' ')).includes(q);
+    if (!q) return true;
+    if (norm([s.name_sjg, s.name_kr, s.item_code, s.display_code, s.aw26_item_code, s.ss27_item_code].join(' ')).includes(q)) return true;
+    // 품번 검색: 11자리 품번이면 5~10째 자리(시즌·연도·성별 등을 뺀 핵심부)가 같은 상품도 찾는다 (예: HXWHE100113 → HXWHE100110)
+    const c = q.replace(/[^a-z0-9]/g, '');
+    return c.length >= 10 && [s.item_code, s.display_code, s.aw26_item_code, s.ss27_item_code].some(x => x && String(x).toLowerCase().slice(4, 10) === c.slice(4, 10));
   };
   // 검색어가 있으면(사이트에서 window.CATALOG_GLOBAL_SEARCH 켠 경우) 탭·필터와 상관없이 전체 시즌/기획을 대상으로 검색
   const globalSearch = () => !!window.CATALOG_GLOBAL_SEARCH && !!state.search.trim();
@@ -172,7 +176,7 @@
       : `<div class="swatch-row">${s.colors.map(chipOf).join('')}</div>`;
     return `
     <div class="simple-card" onclick="openDetailProduct('${s.item_code}')">
-      <div class="simple-thumb${s.plan === '의류' ? ' apparel' : ''}">${(s.plan === '의류' ? s.image : (hero && hero.image)) ? `<img src="${s.plan === '의류' ? s.image : hero.image}" alt="${attr(s.name_sjg)}">` : '<div class="noimg"></div>'}${s.plan === '의류' && s.channel ? `<span class="ch-chip">${s.channel}</span>` : ''}${rmBadge(s.item_code)}</div>
+      <div class="simple-thumb${s.plan === '의류' ? ' apparel' + (s.season_tab === 'AW26' ? ' sq' : '') : ''}">${(s.plan === '의류' ? s.image : (hero && hero.image)) ? `<img src="${s.plan === '의류' ? s.image : hero.image}" alt="${attr(s.name_sjg)}">` : '<div class="noimg"></div>'}${s.plan === '의류' && s.channel ? `<span class="ch-chip">${s.channel}</span>` : ''}${rmBadge(s.item_code)}</div>
       <div class="simple-body">
         <div class="simple-name">${s.name_sjg}${s.seasons && s.seasons.includes('R27') ? ' <span class="season-badge">R27</span>' : ''}</div>
         <div class="simple-name-kr">${s.name_kr}</div>
@@ -269,7 +273,7 @@
   function mapTile(s, g, first, tone, badge) {
     const hero = s.plan === '의류' ? s.image : ((s.colors.find(c => c.image) || {}).image);
     const ic = s.material === 'ICONIC';
-    const dots = ic ? [] : s.colors.filter(c => c.image && s.plan !== '의류');
+    const dots = ic ? [] : s.colors.filter(c => c.image);
     const dh = dots.slice(0, 7).map(c => `<button type="button" class="map-dot" data-img="${attr(c.image)}" title="${attr(c.color_kr || c.color_code)}" aria-label="${attr(c.color_kr || c.color_code)}" style="background:${c.swatch || '#ddd'}"></button>`).join('') + (dots.length > 7 ? `<span class="map-more">+${dots.length - 7}</span>` : '');
     const dd = ic ? iconicDots(s) : (dh ? { dots: dh, pop: '' } : null);
     return `<div class="map-tile t${tone}${first ? ' first' : ''}" data-story="${attr(g ? g.story : '')}" data-code="${s.item_code}">
@@ -539,8 +543,115 @@
     th.innerHTML = `<article class="theme${hero ? ' has-img' : ''}"><div class="theme-media">${hero ? `<button type="button" class="theme-hero" data-lb="0" aria-label="사진 크게 보기"><img src="${attr(hero.thumb)}" alt="${attr(T.title)}"></button>` : ''}` +
       `${(T.refs || []).length ? `<div class="theme-refs">${T.refs.map((r, i) => `<button type="button" class="theme-ref" data-lb="${i + off}" aria-label="참고 사진 ${i + 1} 크게 보기"><img src="${attr(r.thumb)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}</div>` +
       `<div class="theme-text"><h2 class="theme-title">${esc(T.title)}</h2><p class="theme-lead">${esc(T.lead)}</p>${(T.paragraphs || []).map(p => `<p>${esc(p)}</p>`).join('')}${(g.colors || []).length ? `<div class="theme-colors"><div class="tc-label">SEASON COLOR</div><div class="tc-row">${g.colors.map((c, i) => `<button type="button" class="tc-chip" data-sc="${i}" title="${attr(c.name)} 상품 보기"><span class="tc-dot" style="background:${c.hex}"></span><span class="tc-name">${esc(c.name)}</span></button>`).join('')}</div></div>` : ''}</div></article>`;
+    if (lookbookOf(g.key)) { renderLookbook(lk, g.key); return; }
     lk.innerHTML = L.length ? `<div class="look-grid">${L.map(src => `<figure class="look-item"><img src="${attr(src)}" alt="" loading="lazy"></figure>`).join('')}</div>` : '<div class="empty">룩북은 준비 중입니다.</div>';
   }
+
+
+  // ---------------- 룩북 아카이브(AW26): 이미지만 격자(웹 4 / 태블릿 3 / 모바일 2) → 누르면 그 착장 상세 페이지(큰 사진 + 아이템 목록) → 아이템을 누르면 상품 상세 ----------------
+  const lookbookOf = k => { const L = (window.LOOKBOOK || {})[k]; return L && L.looks && L.looks.length ? L : null; };
+  const lkItemImg = (s, color) => { if (!s) return null; const c = color && s.colors.find(x => x.color_code === color && x.image); return c ? c.image : (s.plan === '의류' ? s.image : ((s.colors.find(x => x.image) || {}).image)); };
+  let lkKey = null, lkIdx = 0;
+
+  // ---------------- 룩북 아이템 편집: ADMIN·김수용만. 저장 = 구글 시트(Apps Script). LK_API 비면 이 브라우저(localStorage)에만 저장 ----------------
+  const LK_API = '';   // ponytail: 배포한 Apps Script /exec URL을 여기에 (apps-script/lookbook_Code.gs 참고). 키 없이 공개 — 필요하면 토큰 추가
+  const LK_GROUPS = ['모자', '아우터', '상의', '하의', '드레스', '가방', '액세서리'];
+  function lkCanEdit() {
+    try {
+      const t = JSON.parse(localStorage.getItem('dg_auth_v1') || 'null');
+      if (!t || !(t.exp > Date.now())) return false;
+      const u = (window.USERS || (window.parent && window.parent.USERS) || []).find(x => x.code === t.code && x.hash === t.h);
+      return !!u && (u.role === 'admin' || u.code === '김수용');
+    } catch (e) { return false; }
+  }
+  function lkGuessGrp(code) {
+    const c = code.replace(/^ICONIC_/, '');
+    if (/^H..H/.test(c)) return '모자'; if (/^H..B/.test(c)) return '가방'; if (/^H..A/.test(c)) return '액세서리';
+    const k = c.slice(4, 6);
+    return { JK: '아우터', CT: '아우터', CD: '아우터', PC: '아우터', VT: '아우터', PD: '아우터', JT: '상의', NT: '상의', SH: '상의', WT: '상의', WP: '하의', WS: '하의', NP: '하의', NS: '하의', WD: '드레스', ND: '드레스' }[k] || '액세서리';
+  }
+  const lkLocal = () => { try { return JSON.parse(localStorage.getItem('lk_items_v1') || '{}'); } catch (e) { return {}; } };
+  function lkApply(map) {   // map: {"SS27:3":[{grp,code,color?}]}
+    Object.keys(map || {}).forEach(k => { const [season, no] = k.split(':'), L = (window.LOOKBOOK || {})[season]; const l = L && L.looks.find(x => String(x.no) === no); if (l && Array.isArray(map[k])) l.items = map[k].filter(it => STYLES[it.code]); });
+  }
+  lkApply(lkLocal());
+  if (LK_API) fetch(LK_API, { cache: 'no-store' }).then(r => r.json()).then(m => { lkApply(m); if (lkKey && !document.getElementById('lkView').hidden) openLook(lkIdx); }).catch(() => {});
+  function lkSave(l, items) {
+    l.items = items;
+    const key = lkKey + ':' + l.no, body = { key, items };
+    if (LK_API) return fetch(LK_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(r => r.json()).then(r => { if (!r.ok) throw new Error(r.error || 'fail'); });
+    const m = lkLocal(); m[key] = items; localStorage.setItem('lk_items_v1', JSON.stringify(m)); return Promise.resolve();
+  }
+  function lkEdit() {
+    const l = lookbookOf(lkKey).looks[lkIdx];
+    let items = l.items.map(x => ({ grp: x.grp, code: x.code, color: x.color }));
+    const el = lkOverlay(), box = document.createElement('div'); box.className = 'lk-edit';
+    const draw = (res) => {
+      box.innerHTML = `<div class="lk-edit-in"><b>LOOK ${l.no} 아이템 편집</b>${LK_API ? '' : '<small> (서버 미연동: 이 브라우저에만 저장)</small>'}
+        <div class="lk-edit-list">${items.map((it, n) => `<div class="lk-edit-row"><select data-n="${n}">${LK_GROUPS.map(g => `<option${g === it.grp ? ' selected' : ''}>${g}</option>`).join('')}</select><span>${esc(STYLES[it.code] ? STYLES[it.code].name_kr : it.code)} <small>${esc(it.code.replace(/^ICONIC_.*/, 'ICONIC'))}</small></span><button type="button" data-del="${n}">✕</button></div>`).join('') || '<small>아이템 없음</small>'}</div>
+        <input type="search" id="lkq" placeholder="상품명 또는 품번으로 검색해 추가" autocomplete="off" value="${attr(res ? res.q : '')}">
+        <div class="lk-edit-res">${res ? res.list.map(c => `<button type="button" data-add="${attr(c)}">${esc(STYLES[c].name_kr)} <small>${esc(c.replace(/^ICONIC_.*/, 'ICONIC'))}</small></button>`).join('') || '<small>검색 결과 없음</small>' : ''}</div>
+        <div class="lk-edit-act"><button type="button" data-x="cancel">취소</button><button type="button" data-x="save" class="pri">저장</button></div></div>`;
+      const q = box.querySelector('#lkq'); if (res) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+    };
+    box.onchange = e => { if (e.target.matches('select[data-n]')) items[+e.target.dataset.n].grp = e.target.value; };
+    box.oninput = e => { if (e.target.id !== 'lkq') return; const q = e.target.value.trim().toLowerCase().replace(/[\s-]/g, ''); draw({ q: e.target.value, list: q.length < 2 ? [] : Object.keys(STYLES).filter(c => [c, STYLES[c].name_kr, STYLES[c].name_sjg].some(v => v && String(v).toLowerCase().replace(/[\s-]/g, '').includes(q))).slice(0, 8) }); };
+    box.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.del != null) { items.splice(+b.dataset.del, 1); draw(); }
+      else if (b.dataset.add) { items.push({ grp: lkGuessGrp(b.dataset.add), code: b.dataset.add }); draw(); }
+      else if (b.dataset.x === 'cancel') box.remove();
+      else if (b.dataset.x === 'save') { b.disabled = true; lkSave(l, items).then(() => { box.remove(); openLook(lkIdx); }).catch(() => { b.disabled = false; alert('저장에 실패했습니다. 잠시 후 다시 시도해 주세요.'); }); }
+    };
+    draw(); el.appendChild(box);
+  }
+  function renderLookbook(lk, key) {
+    lkKey = key;
+    const looks = lookbookOf(key).looks;
+    lk.innerHTML = `${looks.some(l => l.items.length) ? '<p class="lk-hint">모델컷을 누르면 착장 정보를 확인할 수 있습니다.</p>' : ''}<div class="lk-grid">${looks.map((l, i) => `<button type="button" class="lk-card" data-i="${i}" aria-label="룩 ${l.no} 보기"><span class="lk-img">${l.thumb ? `<img src="${attr(l.thumb)}" alt="" loading="lazy">` : ''}</span><span class="lk-no">LOOK ${l.no}</span></button>`).join('')}</div>`;
+    lk.querySelectorAll('.lk-card').forEach(b => b.onclick = () => openLook(+b.dataset.i));
+  }
+  function lkOverlay() {
+    let el = document.getElementById('lkView');
+    if (el) return el;
+    el = document.createElement('div'); el.id = 'lkView'; el.className = 'lk-view'; el.hidden = true;
+    document.body.appendChild(el);
+    el.addEventListener('click', e => {
+      const a = e.target.closest('[data-act]'); if (!a) return;
+      const act = a.dataset.act;
+      if (act === 'close') closeLook();
+      else if (act === 'prev') openLook(lkIdx - 1);
+      else if (act === 'next') openLook(lkIdx + 1);
+      else if (act === 'item') openDetailProduct(a.dataset.code);
+      else if (act === 'edit') lkEdit();
+    });
+    document.addEventListener('keydown', e => {
+      if (el.hidden || document.getElementById('detail-overlay').classList.contains('active')) return;
+      if (e.key === 'Escape') closeLook(); else if (e.key === 'ArrowLeft') openLook(lkIdx - 1); else if (e.key === 'ArrowRight') openLook(lkIdx + 1);
+    });
+    window.addEventListener('popstate', () => { if (!el.hidden && !(history.state && history.state.lk != null)) hideLook(); });   // 브라우저 뒤로가기 = 룩북 목록으로
+    return el;
+  }
+  function openLook(i) {
+    const looks = lookbookOf(lkKey).looks;
+    if (i < 0 || i >= looks.length) return;
+    const el = lkOverlay(), wasOpen = !el.hidden;
+    lkIdx = i;
+    const l = looks[i], groups = [];
+    l.items.forEach(it => { let g = groups.find(x => x.grp === it.grp); if (!g) groups.push(g = { grp: it.grp, items: [] }); g.items.push(it); });
+    el.innerHTML = `
+      <div class="lk-top"><button type="button" class="lk-back" data-act="close" aria-label="룩북 목록으로">←</button>
+        ${lkCanEdit() ? '<button type="button" class="lk-editbtn" data-act="edit">편집</button>' : ''}<div class="lk-nav"><button type="button" data-act="prev" aria-label="이전 룩" ${i === 0 ? 'disabled' : ''}>‹</button><button type="button" data-act="next" aria-label="다음 룩" ${i === looks.length - 1 ? 'disabled' : ''}>›</button></div></div>
+      <div class="lk-body${l.items.length ? '' : ' no-items'}">
+        <div class="lk-photo">${l.image ? `<img class="lk-main" src="${attr(l.image)}" alt="">` : ''}</div>
+        <div class="lk-items" style="--n:${l.items.length};--cols:${l.items.length <= 4 ? 2 : 3}">${l.items.map(it => { const s = STYLES[it.code]; if (!s) return ''; const im = lkItemImg(s, it.color);
+          return `<button type="button" class="lk-item" data-act="item" data-code="${attr(it.code)}"><span class="lk-thumb">${im ? `<img src="${attr(im)}" alt="" loading="lazy">` : ''}</span>${it.q ? '<span class="lk-q" title="컬러 추정(확인 필요)">?</span>' : ''}<span class="lk-info"><b>${esc(s.name_kr || s.name_sjg)}</b><i>${esc(it.grp)}</i></span></button>`; }).join('')}</div>
+      </div>`;
+    el.hidden = false; document.body.classList.add('lk-open'); el.scrollTop = 0;
+    try { if (wasOpen) history.replaceState({ lk: i }, '', location.href); else history.pushState({ lk: i }, '', location.href); } catch (e) {}
+  }
+  function hideLook() { const el = document.getElementById('lkView'); if (el) el.hidden = true; document.body.classList.remove('lk-open'); }
+  function closeLook() { if (history.state && history.state.lk != null) history.back(); else hideLook(); }
 
   function renderAll() {
     ready = true; renderMaterialTabs();

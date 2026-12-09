@@ -73,3 +73,5 @@
   .product-layout { grid-template-columns: 1fr; }
 }
 
+
+.op-badge{display:inline-block;margin-left:4px;font-size:10px;font-weight:600;padding:1px 5px;border-radius:4px;background:#2f6f8f;color:#fff;vertical-align:middle;white-space:nowrap}

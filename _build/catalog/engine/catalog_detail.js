@@ -1,3 +1,4 @@
+const opBadge = c => c.op_channel ? `<span class="op-badge">${c.op_channel}</span>` : '';
 // ---------------- detail overlay ----------------
 
 function openDetailProduct(itemCode) {
@@ -50,10 +51,10 @@ function renderDetailProduct(itemCode) {
     ? `<div class="gallery-list">${s.colors.filter(c => c.gallery).flatMap(c => c.gallery.map(img => `
         <div class="gallery-list-item">
           <img src="${img}" alt="${s.name_sjg} ${c.color_code}">
-          <span class="tag">${c.color_code}</span>
+          <span class="tag">${c.color_code}${opBadge(c)}</span>
         </div>`)).join('')}</div>`
     : (s.colors.filter(c => c.image).map(c => `
-        <div class="cell"><img src="${c.image}" alt="${s.name_sjg} ${c.color_code}"><span class="tag">${c.color_code}</span></div>`).join('')
+        <div class="cell"><img src="${c.image}" alt="${s.name_sjg} ${c.color_code}"><span class="tag">${c.color_code}${opBadge(c)}</span></div>`).join('')
         || `<div class="cell"></div>`);
 
   const specs = [
@@ -70,7 +71,7 @@ function renderDetailProduct(itemCode) {
     ? `<div class="section-label">제품 설명</div><ul class="desc-list">${s.desc.map(d => `<li>${d}</li>`).join('')}</ul>` : '';
 
   const showQty = s.material !== 'APPAREL' && s.plan !== '의류';  // 의류는 발주수량 비공개
-  const colorRowOf = c => `<tr><td>${c.cgroup ? cgTagHtml(c.cgroup) : ''}${c.color_code}</td><td>${c.color_kr || ''}</td>${showQty ? `<td>${fmtNum(c.order)}</td>` : ''}</tr>`;
+  const colorRowOf = c => `<tr><td>${c.cgroup ? cgTagHtml(c.cgroup) : ''}${c.color_code}${opBadge(c)}</td><td>${c.color_kr || ''}</td>${showQty ? `<td>${fmtNum(c.order)}</td>` : ''}</tr>`;
   const colorRows = s.colors.map(colorRowOf).join('');
   const totalRow = showQty && s.colors.length > 1 ? `<tr class="total"><td>TOTAL</td><td></td><td>${fmtNum(s.total.order)}</td></tr>` : '';
 

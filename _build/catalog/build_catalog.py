@@ -74,7 +74,7 @@ def pick_gallery(s, c):
                 break
     return [g[idx]]
 
-KEEP = ["item_code", "display_code", "material", "season_tab", "seasons", "story", "plan", "body", "attr", "name_sjg", "name_kr",
+KEEP = ["item_code", "display_code", "aw26_item_code", "ss27_item_code", "material", "season_tab", "seasons", "story", "plan", "body", "attr", "name_sjg", "name_kr",
         "rrp", "price_increase", "brim", "dustbag", "origin", "desc", "material_main", "material_full", "care", "tags",
         "ship_date", "sizes", "has_hq_gallery", "transition_note", "image", "length_cm", "fit", "lining"]
 styles = {}
@@ -87,7 +87,7 @@ for code, s in flat.items():
         o["total"] = {"order": (s.get("total") or {}).get("order", 0)}
         o["colors"] = [{"color_code": c["color_code"], "color_kr": c.get("color_kr") or "", "image": ext_img(c.get("image")),
                         "swatch": c.get("swatch"), "cgroup": c.get("cgroup"), "gallery": [ext_gallery(g) for g in pick_gallery(s, c)] or None,
-                        "order": c.get("order", 0)} for c in s["colors"]]
+                        "order": c.get("order", 0), "op_channel": c.get("op_channel", "")} for c in s["colors"]]
         cache[k] = o
     styles[code] = cache[k]
 
@@ -113,6 +113,45 @@ if ss_styles:
         _box["styles"].append(_code)
     stories.update(ss_stories)
 
+# ---- AW26 의류(AW26 의류 상품설명.xlsx): 사이트 AW26 탭(COLLECTION) 안에 그룹 박스로 포함. 사진은 아직 없음 ----
+aw_styles, aw_tree, aw_stories, aw_facts = build_apparel_ss27.build(IMG_DIR, "AW26")
+if aw_styles:
+    _clash = [c for c in aw_styles if c in styles]
+    if _clash: print("[의류 AW26] 품번 중복(건너뜀):", _clash)
+    styles.update({c: v for c, v in aw_styles.items() if c not in styles})
+    _t = tree.setdefault("COLLECTION", {})
+    for _mo, _wk, _g, _code, _d in aw_tree:
+        if _code in _clash: continue
+        _w = _t.setdefault(_mo, {}).setdefault(_wk, {"thursday": _d or "2026-12-31", "stories": []})
+        _box = next((x for x in _w["stories"] if x["story"] == _g), None)
+        if not _box:
+            _box = {"story": _g, "total_order": 0, "styles": []}
+            _w["stories"].append(_box)
+        _box["styles"].append(_code)
+    for _g, _v in aw_stories.items(): stories.setdefault(_g, _v)
+    if ss_facts is not None and aw_facts:
+        ss_facts = dict(ss_facts) if ss_facts else {"products": {}, "extra_photos": [], "mix_nonstandard": []}
+        ss_facts["products"] = {**ss_facts.get("products", {}), **aw_facts["products"]}
+        ss_facts["mix_nonstandard"] = list(ss_facts.get("mix_nonstandard", [])) + aw_facts["mix_nonstandard"]
+
+# ---- 같은 그룹명이 여러 출고주에 걸쳐 같은 상품이 중복 표기되면, 가장 빠른 출고주에만 남긴다(예: WINTER BOUCLE TEDDY) ----
+for _tk, _months in tree.items():
+    _first = {}   # (그룹명, 품번) -> 가장 빠른 thursday
+    for _mo in _months.values():
+        for _w in _mo.values():
+            for _g in _w["stories"]:
+                for _c in _g["styles"]:
+                    _k = (_g["story"], _c)
+                    if _k not in _first or _w["thursday"] < _first[_k]: _first[_k] = _w["thursday"]
+    _n = 0
+    for _mo in _months.values():
+        for _w in _mo.values():
+            for _g in _w["stories"]:
+                _keep = [_c for _c in dict.fromkeys(_g["styles"]) if _first[(_g["story"], _c)] == _w["thursday"]]
+                _n += len(_g["styles"]) - len(_keep); _g["styles"] = _keep
+            _w["stories"] = [_g for _g in _w["stories"] if _g["styles"]]
+    if _n: print("[중복 정리]", _tk, _n, "개")
+
 # ---- ICONIC 수정(iconic_edit.json: 아이코닉_그룹_수정양식.xlsx에서 변환): 그룹명 변경 / 그룹 설명(점 없는 글) / 비어 있던 한글 품명 ----
 _ie = os.path.join(HERE, 'iconic_edit.json')
 if os.path.exists(_ie):
@@ -130,7 +169,11 @@ if os.path.exists(_ie):
 
 # ---- 내부 리마크(remarks.json): 자동 점검 + remarks_manual.json. 화면 노출은 admin 전체 / 김수용 의류만(catalog_view.js) ----
 import build_remarks
-build_remarks.write(os.path.join(OUT, "remarks.json"), build_remarks.build(styles, ss_facts if ss_styles else {}))
+build_remarks.write(os.path.join(OUT, "remarks.json"), build_remarks.build(styles, ss_facts if (ss_styles or aw_styles) else {}))
+
+# ---- 룩북(AW26): 착장 리스트 xlsx + lookbook/AW26 사진 -> LOOKBOOK ----
+import build_lookbook
+lookbook = build_lookbook.build(styles, IMG_DIR)
 
 # ---- 시즌 컬러칩(시즌 테마 탭) + 맵 그룹명 오버라이드(group_names.json) ----
 import season_colors
@@ -316,6 +359,7 @@ html = """<!doctype html>
 <script>
 window.CATALOG_GLOBAL_SEARCH = true;
 window.SEASON_GUIDE = __GUIDE__;
+window.LOOKBOOK = __LOOKBOOK__;
 window.GROUP_NAMES = __GROUPNAMES__;
 window.REF_COLORS = __REFCOLORS__;
 const TREE = __TREE__;
@@ -334,7 +378,7 @@ window.catalogShow();
 """
 dumps = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
 html = (html.replace("__CSS__", css).replace("__TREE__", dumps(tree)).replace("__STYLES__", dumps(styles))
-        .replace("__STORIES__", dumps(stories)).replace("__GUIDE__", dumps(guide)).replace("__GROUPNAMES__", dumps(group_names)).replace("__REFCOLORS__", dumps(ref_color_bg)).replace("__HELPERS__", js_helpers)
+        .replace("__STORIES__", dumps(stories)).replace("__GUIDE__", dumps(guide)).replace("__LOOKBOOK__", dumps(lookbook)).replace("__GROUPNAMES__", dumps(group_names)).replace("__REFCOLORS__", dumps(ref_color_bg)).replace("__HELPERS__", js_helpers)
         .replace("__DETAIL_JS__", rd("catalog_detail.js")).replace("__VIEW_JS__", rd("catalog_view.js")))
 assert "data:image" not in html
 open(os.path.join(OUT, "catalog.html"), "w", encoding="utf-8").write(html)
