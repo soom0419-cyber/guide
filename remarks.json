@@ -2,33 +2,6 @@
 {
 "type": "확인 필요",
 "scope": "apparel",
-"text": "컬러별 소재 구분이 다름: LG CASHMERE BLEND / LG CASHMERE BLEND / NV CASHMERE BLEND / NV CASHMERE BLEND / OK WOOL / OK WOOL — 화면에는 첫 컬러 기준",
-"items": [
-"LXWRCT00070"
-],
-"badge": true
-},
-{
-"type": "확인 필요",
-"scope": "apparel",
-"text": "컬러별 소재 구분이 다름: MB CASHMERE BLEND / NV CASHMERE BLEND / OK WOOL / NV CASHMERE BLEND — 화면에는 첫 컬러 기준",
-"items": [
-"LXWRCT00100"
-],
-"badge": true
-},
-{
-"type": "확인 필요",
-"scope": "apparel",
-"text": "컬러별 설명이 다름 — 화면에는 첫 컬러(MB) 설명만 표시 중, 나머지 컬러 설명 확인 필요",
-"items": [
-"LXWRCT00100"
-],
-"badge": true
-},
-{
-"type": "확인 필요",
-"scope": "apparel",
 "text": "컬러별 설명이 다름 — 화면에는 첫 컬러(MU) 설명만 표시 중, 나머지 컬러 설명 확인 필요",
 "items": [
 "LYSRJK00070"
@@ -47,9 +20,8 @@
 {
 "type": "업데이트 필요",
 "scope": "apparel",
-"text": "컬러가 2개 이상인데 사진이 대표 1컷뿐인 상품 50개 — 컬러별 사진 업데이트 필요",
+"text": "컬러가 2개 이상인데 사진이 대표 1컷뿐인 상품 49개 — 컬러별 사진 업데이트 필요",
 "items": [
-"HYSRKT00010",
 "LXWRAC00020",
 "LXWRCT00010",
 "LXWRCT00050",
