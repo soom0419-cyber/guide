@@ -337,3 +337,5 @@ body.lk-open { overflow: hidden; }
 .lk-edit-act { display: flex; justify-content: flex-end; gap: 8px; } .lk-edit-act button { padding: 8px 16px; border: 1px solid var(--line, #d8d3cb); border-radius: 6px; background: var(--bg, #fff); color: inherit; font: inherit; cursor: pointer; } .lk-edit-act .pri { background: #222; color: #fff; border-color: #222; }
 
 .lk-no { display: block; margin-top: 4px; font-size: 10px; letter-spacing: .08em; color: var(--ink-soft); text-align: center; }
+
+.lk-edit-col { max-width: 110px; }
