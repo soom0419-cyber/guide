@@ -378,3 +378,11 @@ body.lk-open { overflow: hidden; }
 @media (orientation: landscape) and (max-height: 640px) and (max-width: 760px) {
   .lk-view .lk-items { --cols: 2 !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ===== 아이템 목록 6칸 규격(모든 룩 동일 칸 크기): 가로/데스크톱 3×2 · 세로 태블릿 1×6 · 모바일 2열(칸=정사각, 3행 기준). 7개 이상은 목록 안에서만 스크롤 ===== */
+@media (min-width: 761px) and (min-height: 641px) and (orientation: landscape) {
+  .lk-view .lk-body .lk-items { --cols: 3 !important; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: calc((100% - 10px) / 2); align-content: start; gap: 10px; overflow-y: auto; }
+}
+@media (min-width: 761px) and (orientation: portrait) {
+  .lk-view .lk-body .lk-items { --cols: 1 !important; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: calc((100% - 40px) / 6); align-content: start; gap: 8px; overflow-y: auto; }
+}
