@@ -1682,7 +1682,7 @@ function renderDetailProduct(itemCode) {
   let lkKey = null, lkIdx = 0;
 
   // ---------------- 룩북 아이템 편집: ADMIN·김수용만. 저장 = 구글 시트(Apps Script). LK_API 비면 이 브라우저(localStorage)에만 저장 ----------------
-  const LK_API = '';   // ponytail: 배포한 Apps Script /exec URL을 여기에 (apps-script/lookbook_Code.gs 참고). 키 없이 공개 — 필요하면 토큰 추가
+  const LK_API = 'https://script.google.com/macros/s/AKfycbzfNTr_tU2NK-blzl84lpD7CiKrCQWtivi7cB4riFP8F5euZD0kbeIRuMZ250Yy0GDy/exec';   // ponytail: 배포한 Apps Script /exec URL을 여기에 (apps-script/lookbook_Code.gs 참고). 키 없이 공개 — 필요하면 토큰 추가
   const LK_GROUPS = ['모자', '아우터', '상의', '하의', '드레스', '가방', '액세서리'];
   function lkCanEdit() {
     try {
