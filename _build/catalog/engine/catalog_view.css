@@ -407,3 +407,11 @@ body.lk-open { overflow: hidden; }
   }
 }
 .lk-view .lk-body .lk-item { min-height: 0; overflow: hidden; }
+
+/* 룩 순서 편집(관리자) */
+.lk-sortbar { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
+.lk-sortbtn { padding: 6px 12px; border: 1px solid var(--ink); background: none; color: var(--ink); font-size: 13px; cursor: pointer; }
+.lk-sorthint { font-size: 12px; color: var(--ink-soft); }
+.lk-grid.sorting .lk-card { cursor: grab; }
+.lk-grid.sorting .lk-card.drag { opacity: .35; }
+.lk-grid.sorting .lk-card.over .lk-img { outline: 2px solid var(--ink); outline-offset: -2px; }

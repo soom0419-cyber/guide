@@ -577,13 +577,34 @@
   function lkApply(map) {   // map: {"SS27:3":[{grp,code,color?}]}
     Object.keys(map || {}).forEach(k => { const [season, no] = k.split(':'), L = (window.LOOKBOOK || {})[season]; const l = L && L.looks.find(x => String(x.no) === no); if (l && Array.isArray(map[k])) l.items = map[k].filter(it => STYLES[it.code]); });
   }
-  lkApply(lkLocal());
-  if (LK_API) fetch(LK_API, { cache: 'no-store' }).then(r => r.json()).then(m => { lkApply(m); if (lkKey && !document.getElementById('lkView').hidden) openLook(lkIdx); }).catch(() => {});
-  function lkSave(l, items) {
-    l.items = items;
-    const key = lkKey + ':' + l.no, body = { key, items };
-    if (LK_API) return fetch(LK_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(r => r.json()).then(r => { if (!r.ok) throw new Error(r.error || 'fail'); });
+  // 룩 순서: 기존 Apps Script 그대로 쓰려고 "SEASON:9NN"(NN=조각번호) 키에 룩 번호를 12개씩 끊어 저장 (code="3,1,2,...")
+  function lkApplyOrder(map) {
+    Object.keys(window.LOOKBOOK || {}).forEach(season => {
+      const L = window.LOOKBOOK[season]; if (!L || !L.looks) return;
+      const ks = Object.keys(map || {}).filter(k => k.indexOf(season + ':') === 0 && /^9[0-9][0-9]$/.test(k.split(':')[1])).sort();
+      if (!ks.length) return;
+      if (!L.orig) L.orig = L.looks.slice();
+      const ord = []; ks.forEach(k => (map[k] || []).forEach(it => String(it.code).split(',').forEach(n => n && ord.push(n))));
+      const pos = n => { const i = ord.indexOf(String(n)); return i < 0 ? 1e6 : i; };
+      L.looks = L.orig.slice().sort((a, b) => pos(a.no) - pos(b.no));   // 정렬은 안정 정렬: 목록에 없는 룩은 원래 순서로 뒤에
+    });
+  }
+  const lkRefresh = () => { if (lkEl && lkEl.isConnected && lkKey && !lkSorting) renderLookbook(lkEl, lkKey); };
+  lkApply(lkLocal()); lkApplyOrder(lkLocal());
+  if (LK_API) fetch(LK_API, { cache: 'no-store' }).then(r => r.json()).then(m => { lkApply(m); lkApplyOrder(m); lkRefresh(); if (lkKey && !document.getElementById('lkView').hidden) openLook(lkIdx); }).catch(() => {});
+  function lkPut(key, items) {
+    if (LK_API) return fetch(LK_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key, items }) }).then(r => r.json()).then(r => { if (!r.ok) throw new Error(r.error || 'fail'); });
     const m = lkLocal(); m[key] = items; localStorage.setItem('lk_items_v1', JSON.stringify(m)); return Promise.resolve();
+  }
+  function lkSave(l, items) { l.items = items; return lkPut(lkKey + ':' + l.no, items); }
+  let lkEl = null, lkSorting = false, lkOrderTimer = 0;
+  function lkSaveOrder() {
+    clearTimeout(lkOrderTimer);
+    lkOrderTimer = setTimeout(() => {
+      const nos = lookbookOf(lkKey).looks.map(l => l.no), season = lkKey, hint = lkEl && lkEl.querySelector('.lk-sorthint');
+      const jobs = []; for (let i = 0; i * 12 < nos.length; i++) jobs.push(lkPut(season + ':' + (900 + i), [{ grp: '순서', code: nos.slice(i * 12, i * 12 + 12).join(',') }]));
+      Promise.all(jobs).then(() => { if (hint) hint.textContent = '순서가 저장되었습니다.'; }).catch(() => { if (hint) hint.textContent = '순서 저장에 실패했습니다. 다시 옮겨 주세요.'; });
+    }, 700);
   }
   function lkEdit() {
     const l = lookbookOf(lkKey).looks[lkIdx];
@@ -609,10 +630,24 @@
     draw(); el.appendChild(box);
   }
   function renderLookbook(lk, key) {
-    lkKey = key;
-    const looks = lookbookOf(key).looks;
-    lk.innerHTML = `${looks.some(l => l.items.length) ? '<p class="lk-hint">모델컷을 누르면 착장 정보를 확인할 수 있습니다.</p>' : ''}<div class="lk-grid">${looks.map((l, i) => `<button type="button" class="lk-card" data-i="${i}" aria-label="룩 ${l.no} 보기"><span class="lk-img">${l.thumb ? `<img src="${attr(l.thumb)}" alt="" loading="lazy">` : ''}</span><span class="lk-no">LOOK ${l.no}</span></button>`).join('')}</div>`;
-    lk.querySelectorAll('.lk-card').forEach(b => b.onclick = () => openLook(+b.dataset.i));
+    lkKey = key; lkEl = lk;
+    const looks = lookbookOf(key).looks, can = lkCanEdit();
+    lk.innerHTML = `${looks.some(l => l.items.length) ? '<p class="lk-hint">모델컷을 누르면 착장 정보를 확인할 수 있습니다.</p>' : ''}${can ? `<div class="lk-sortbar"><button type="button" class="lk-sortbtn">${lkSorting ? '순서 편집 완료' : '순서 편집'}</button><span class="lk-sorthint">${lkSorting ? '룩을 끌어서 원하는 위치에 놓으세요.' : ''}</span></div>` : ''}<div class="lk-grid${lkSorting ? ' sorting' : ''}">${looks.map((l, i) => `<button type="button" class="lk-card" data-i="${i}" ${lkSorting ? 'draggable="true"' : ''} aria-label="룩 ${l.no} 보기"><span class="lk-img">${l.thumb ? `<img src="${attr(l.thumb)}" alt="" loading="lazy" draggable="false">` : ''}</span><span class="lk-no">LOOK ${l.no}</span></button>`).join('')}</div>`;
+    lk.querySelectorAll('.lk-card').forEach(b => b.onclick = () => { if (!lkSorting) openLook(+b.dataset.i); });
+    const sb = lk.querySelector('.lk-sortbtn'); if (sb) sb.onclick = () => { lkSorting = !lkSorting; renderLookbook(lk, key); };
+    if (!lkSorting) return;
+    let from = -1;
+    lk.querySelectorAll('.lk-card').forEach(b => {
+      b.ondragstart = e => { from = +b.dataset.i; b.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(from)); } catch (x) {} };
+      b.ondragend = () => b.classList.remove('drag');
+      b.ondragover = e => { e.preventDefault(); lk.querySelectorAll('.over').forEach(x => x.classList.remove('over')); b.classList.add('over'); };
+      b.ondrop = e => {
+        e.preventDefault(); const to = +b.dataset.i; if (from < 0 || from === to) return;
+        const L = lookbookOf(key); L.looks.splice(to, 0, L.looks.splice(from, 1)[0]); from = -1;
+        const y = window.scrollY; renderLookbook(lk, key); window.scrollTo(0, y);
+        const h = lk.querySelector('.lk-sorthint'); if (h) h.textContent = '저장 중…'; lkSaveOrder();
+      };
+    });
   }
   function lkOverlay() {
     let el = document.getElementById('lkView');
