@@ -152,6 +152,20 @@ for _tk, _months in tree.items():
             _w["stories"] = [_g for _g in _w["stories"] if _g["styles"]]
     if _n: print("[중복 정리]", _tk, _n, "개")
 
+# ---- 사진만 먼저 추가한 컬러(전산 데이터는 나중에 반영): NALIN CROSSBODY NT. 전산에 NT가 생기면 이 블록은 자동으로 건너뜀 ----
+_nt_src = r"Z:\★브랜드 기획실\기획\2. ORDER_BY SEASON\23. SS 2027\1. 바잉 (모자)\7. HQ 사진\ICONIC\NALINA RAFFIA CROCHET CROSSBODY\NT.jpg"
+_ns = styles.get("ICONIC_NALIN_RAFFIA_CROCHET_CROSSBODY")
+if _ns and os.path.exists(_nt_src) and not any(c["color_code"] == "NT" for c in _ns["colors"]):
+    from PIL import Image as _Im
+    from io import BytesIO as _BIO
+    def _nt_save(px, q):
+        im = _Im.open(_nt_src).convert("RGB"); im.thumbnail((px, px))
+        b = _BIO(); im.save(b, "JPEG", quality=q); raw = b.getvalue()
+        n = hashlib.sha1(raw).hexdigest()[:12] + ".jpg"; open(os.path.join(IMG_DIR, n), "wb").write(raw); return "catalog-img/" + n
+    _ref = next((c for _x in styles.values() for c in _x["colors"] if c["color_code"] == "NT"), {})
+    _ns["colors"].append({"color_code": "NT", "color_kr": _ref.get("color_kr", ""), "image": _nt_save(280, 80), "swatch": _ref.get("swatch") or "#efdcc7",
+                          "cgroup": _ref.get("cgroup") or "코어", "gallery": [_nt_save(900, 82)], "order": 0, "op_channel": ""})
+
 # ---- ICONIC 수정(iconic_edit.json: 아이코닉_그룹_수정양식.xlsx에서 변환): 그룹명 변경 / 그룹 설명(점 없는 글) / 비어 있던 한글 품명 ----
 _ie = os.path.join(HERE, 'iconic_edit.json')
 if os.path.exists(_ie):

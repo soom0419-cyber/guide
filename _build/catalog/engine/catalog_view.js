@@ -550,7 +550,8 @@
 
   // ---------------- 룩북 아카이브(AW26): 이미지만 격자(웹 4 / 태블릿 3 / 모바일 2) → 누르면 그 착장 상세 페이지(큰 사진 + 아이템 목록) → 아이템을 누르면 상품 상세 ----------------
   const lookbookOf = k => { const L = (window.LOOKBOOK || {})[k]; return L && L.looks && L.looks.length ? L : null; };
-  const lkItemImg = (s, color) => { if (!s) return null; const c = color && s.colors.find(x => x.color_code === color && x.image); return c ? c.image : (s.plan === '의류' ? s.image : ((s.colors.find(x => x.image) || {}).image)); };
+  const lkBest = c => c && ((c.gallery && c.gallery[0]) || c.image);   // 목록 타일: 고화질(상세용 900px) 우선, 없으면 작은 이미지
+  const lkItemImg = (s, color) => { if (!s) return null; const c = color && s.colors.find(x => x.color_code === color && x.image); return c ? lkBest(c) : (s.plan === '의류' ? s.image : lkBest(s.colors.find(x => x.image))); };
   let lkKey = null, lkIdx = 0;
 
   // ---------------- 룩북 아이템 편집: ADMIN·김수용만. 저장 = 구글 시트(Apps Script). LK_API 비면 이 브라우저(localStorage)에만 저장 ----------------

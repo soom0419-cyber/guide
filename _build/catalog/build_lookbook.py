@@ -75,7 +75,7 @@ def _ss27(img_dir, styles):
             print("[룩북 SS27] 파일 없음:", no, shot); continue
         im = Image.open(os.path.join(d, f)); im.draft("RGB", (2000, 2600)); im = ImageOps.exif_transpose(im).convert("RGB")
         outs = []
-        for px, q in ((1400, 74), (480, 72)):                       # 대형 원본(약 20MB) -> 큰 사진 약 0.3MB / 썸네일 약 0.04MB
+        for px, q in ((1800, 80), (800, 78)):                       # 대형 원본(약 20MB) -> 큰 사진 약 0.3MB / 썸네일 약 0.04MB
             t = im.copy(); t.thumbnail((px, px), Image.LANCZOS)
             b = BytesIO(); t.save(b, "JPEG", quality=q, optimize=True, progressive=True)
             raw = b.getvalue(); n = hashlib.sha1(raw).hexdigest()[:12] + ".jpg"
@@ -102,7 +102,7 @@ def _shot(path, img_dir):
     from PIL import Image, ImageOps
     im = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
     outs = []
-    for px, q in ((1400, 80), (480, 76)):
+    for px, q in ((1500, 82), (800, 78)):
         t = im.copy(); t.thumbnail((px, px), Image.LANCZOS)
         b = BytesIO(); t.save(b, "JPEG", quality=q, optimize=True, progressive=True)
         raw = b.getvalue(); n = hashlib.sha1(raw).hexdigest()[:12] + ".jpg"
@@ -170,7 +170,8 @@ def build(styles, img_dir):
             fs = [f for f in sorted(os.listdir(d)) if re.search(r"_1000\.jpe?g$", f, re.I)]
             k = COVER.get(no, 4) - 1                         # 모자 쓴 첫 컷(대부분 4번째). 앞/옆/뒷모습은 쓰지 않음
             if fs:
-                l["shots"].append(_shot(os.path.join(d, fs[min(k, len(fs) - 1)]), img_dir)); n_shot += 1
+                _f = fs[min(k, len(fs) - 1)]; _hi = os.path.join(d, re.sub(r"_1000(\.jpe?g)$", r"_1500\1", _f, flags=re.I))   # 1500px 원본이 있으면 그것으로
+                l["shots"].append(_shot(_hi if os.path.exists(_hi) else os.path.join(d, _f), img_dir)); n_shot += 1
         l["image"] = l["shots"][0]["full"] if l["shots"] else None
         l["thumb"] = l["shots"][0]["thumb"] if l["shots"] else None
     out = [l for no, l in sorted(looks.items()) if l["items"] or l["shots"]]
