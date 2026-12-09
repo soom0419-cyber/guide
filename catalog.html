@@ -1178,7 +1178,11 @@ function renderDetailProduct(itemCode) {
   const norm = t => String(t || '').toLowerCase().replace(/\s+/g, '');
   const searchOk = s => {
     const q = norm(state.search);
-    return !q || norm([s.name_sjg, s.name_kr, s.aw26_item_code, s.ss27_item_code].join(' ')).includes(q);
+    if (!q) return true;
+    if (norm([s.name_sjg, s.name_kr, s.item_code, s.display_code, s.aw26_item_code, s.ss27_item_code].join(' ')).includes(q)) return true;
+    // 품번 검색: 11자리 품번이면 5~10째 자리(시즌·연도·성별 등을 뺀 핵심부)가 같은 상품도 찾는다 (예: HXWHE100113 → HXWHE100110)
+    const c = q.replace(/[^a-z0-9]/g, '');
+    return c.length >= 10 && [s.item_code, s.aw26_item_code, s.ss27_item_code].some(x => x && String(x).toLowerCase().slice(4, 10) === c.slice(4, 10));
   };
   // 검색어가 있으면(사이트에서 window.CATALOG_GLOBAL_SEARCH 켠 경우) 탭·필터와 상관없이 전체 시즌/기획을 대상으로 검색
   const globalSearch = () => !!window.CATALOG_GLOBAL_SEARCH && !!state.search.trim();
