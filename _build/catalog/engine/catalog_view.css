@@ -386,3 +386,24 @@ body.lk-open { overflow: hidden; }
 @media (min-width: 761px) and (orientation: portrait) {
   .lk-view .lk-body .lk-items { --cols: 1 !important; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: calc((100% - 40px) / 6); align-content: start; gap: 8px; overflow-y: auto; }
 }
+
+/* ===== 사파리(아이패드)·안드로이드 태블릿 안전판: 퍼센트 높이 대신 화면 높이(vh/dvh)로 칸 높이를 직접 지정, 이미지는 칸 안에 절대 배치 → 이미지·글자·사진 겹침 방지 ===== */
+.lk-thumb { position: relative; overflow: hidden; }
+.lk-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; }
+@media (min-width: 761px) and (min-height: 641px) and (orientation: landscape) {
+  .lk-view .lk-body .lk-items { grid-auto-rows: calc((100vh - 92px) / 2); }
+  .lk-view .lk-body .lk-photo { height: calc(100vh - 77px); max-height: calc(100vh - 77px); }
+}
+@media (min-width: 761px) and (orientation: portrait) {
+  .lk-view .lk-body .lk-items { grid-auto-rows: calc((100vh - 125px) / 6); }
+}
+@supports (height: 100dvh) {
+  @media (min-width: 761px) and (min-height: 641px) and (orientation: landscape) {
+    .lk-view .lk-body .lk-items { grid-auto-rows: calc((100dvh - 92px) / 2); }
+    .lk-view .lk-body .lk-photo { height: calc(100dvh - 77px); max-height: calc(100dvh - 77px); }
+  }
+  @media (min-width: 761px) and (orientation: portrait) {
+    .lk-view .lk-body .lk-items { grid-auto-rows: calc((100dvh - 125px) / 6); }
+  }
+}
+.lk-view .lk-body .lk-item { min-height: 0; overflow: hidden; }

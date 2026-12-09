@@ -641,6 +641,8 @@
     const el = lkOverlay(), wasOpen = !el.hidden;
     lkIdx = i;
     const l = looks[i], groups = [];
+    const LK_ORDER = ['모자', '아우터', '드레스', '상의', '하의', '가방', '액세서리'], lkRank = g => { const r = LK_ORDER.indexOf(g); return r < 0 ? 99 : r; };
+    l.items = l.items.slice().sort((x, y) => lkRank(x.grp) - lkRank(y.grp));   // 모자 > 아우터 > 원피스 > 상의 > 하의 > 가방 > 액세서리(같은 분류는 기존 순서 유지)
     l.items.forEach(it => { let g = groups.find(x => x.grp === it.grp); if (!g) groups.push(g = { grp: it.grp, items: [] }); g.items.push(it); });
     el.innerHTML = `
       <div class="lk-top"><button type="button" class="lk-back" data-act="close" aria-label="룩북 목록으로">←</button>
