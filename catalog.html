@@ -675,6 +675,30 @@ body.print-mode .wrap, body.print-mode .detail-overlay, body.print-mode .cursor-
 body.lk-open { overflow: hidden; }
 @media (max-width: 760px) { .lk-body { grid-template-columns: 1fr; gap: 16px; padding: 12px 16px 40px; } }
 
+/* 룩북 상세: 화면 꽉 채우기(스크롤 없음) */
+.lk-view { display: flex; flex-direction: column; overflow: hidden; }
+.lk-top { flex: none; padding: 6px 12px; }
+.lk-body { flex: 1; min-height: 0; max-width: none; width: 100%; margin: 0; padding: 10px 14px 14px; gap: 14px; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: stretch; }
+.lk-photo { min-height: 0; display: flex; align-items: center; justify-content: center; }
+.lk-photo img { width: 100%; height: 100%; max-height: none; object-fit: contain; }
+.lk-items { min-height: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 10px; }
+.lk-item { flex-direction: column; align-items: stretch; gap: 6px; margin: 0; padding: 8px; min-height: 0; overflow: hidden; }
+.lk-thumb { flex: 1; width: 100%; min-height: 0; border-radius: 8px; }
+.lk-thumb img { object-fit: contain; }
+.lk-info { flex: none; text-align: center; } .lk-info b { font-size: 13px; } .lk-info i { font-size: 11px; }
+@media (max-width: 760px) {
+  .lk-body { grid-template-columns: 1fr; grid-template-rows: minmax(0, 46fr) minmax(0, 54fr); gap: 8px; padding: 6px 10px 10px; }
+  .lk-items { --cols: 3 !important; gap: 6px; } .lk-item { padding: 4px; gap: 3px; }
+  .lk-info b { font-size: 11px; line-height: 1.2; } .lk-info i { display: none; }
+}
+.lk-body { grid-template-columns: auto minmax(0, 1fr); }
+.lk-photo { background: none; } .lk-photo img { width: auto; height: 100%; max-width: 50vw; }
+@media (max-width: 760px) { .lk-body { grid-template-columns: 1fr; } .lk-photo img { max-width: 100%; width: auto; } }
+/* 원본이 정사각(좌우 배경 여백)이라 세로 3:4 틀에 cover로 채움 */
+.lk-photo { position: relative; height: 100%; aspect-ratio: 3 / 4; max-width: 52vw; overflow: hidden; background: var(--surface-2); }
+.lk-photo img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 30%; }
+@media (max-width: 760px) { .lk-photo { height: 100%; width: auto; max-width: 100%; justify-self: center; } }
+
 
 __CAL_CSS__
 
@@ -1667,8 +1691,8 @@ function renderDetailProduct(itemCode) {
         <div class="lk-nav"><button type="button" data-act="prev" aria-label="이전 룩" ${i === 0 ? 'disabled' : ''}>‹</button><button type="button" data-act="next" aria-label="다음 룩" ${i === looks.length - 1 ? 'disabled' : ''}>›</button></div></div>
       <div class="lk-body">
         <div class="lk-photo">${l.image ? `<img class="lk-main" src="${attr(l.image)}" alt="">` : ''}</div>
-        <div class="lk-items">${groups.map(g => `<div class="lk-grp"><div class="lk-grp-name">${esc(g.grp)}</div>${g.items.map(it => { const s = STYLES[it.code]; if (!s) return ''; const im = lkItemImg(s);
-          return `<button type="button" class="lk-item" data-act="item" data-code="${attr(it.code)}"><span class="lk-thumb">${im ? `<img src="${attr(im)}" alt="" loading="lazy">` : ''}</span><span class="lk-info"><b>${esc(s.name_sjg)}</b><i>${esc(s.name_kr || '')}</i></span><span class="lk-go" aria-hidden="true">상세 ›</span></button>`; }).join('')}</div>`).join('')}</div>
+        <div class="lk-items" style="--n:${l.items.length};--cols:${l.items.length <= 4 ? 2 : 3}">${l.items.map(it => { const s = STYLES[it.code]; if (!s) return ''; const im = lkItemImg(s);
+          return `<button type="button" class="lk-item" data-act="item" data-code="${attr(it.code)}"><span class="lk-thumb">${im ? `<img src="${attr(im)}" alt="" loading="lazy">` : ''}</span><span class="lk-info"><b>${esc(s.name_kr || s.name_sjg)}</b><i>${esc(it.grp)}</i></span></button>`; }).join('')}</div>
       </div>`;
     el.hidden = false; document.body.classList.add('lk-open'); el.scrollTop = 0;
     try { if (wasOpen) history.replaceState({ lk: i }, '', location.href); else history.pushState({ lk: i }, '', location.href); } catch (e) {}
