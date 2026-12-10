@@ -32,9 +32,9 @@
     'RECYCLED NYLON': '나일론', 'RECYCLED POLYESTER': '기타', 'SEQUIN': '기타', 'VISCOSE': '기타',
   };
   const bodyGroup = s => BODY_GROUP[s.body] || s.body;
-  // 의류 복종 그룹(겹침 허용: 가디건은 아우터·니트 양쪽)
-  const APPAREL_BODY_GROUPS = { '아우터': ['아우터자켓', '재킷', '가디건', '판초', '베스트'],
-    '우븐': ['우븐드레스', '우븐팬츠', '우븐스커트', '우븐탑', '셔츠'], '니트': ['니트탑', '니트드레스', '니트팬츠', '가디건'] };
+  // 의류 복종 그룹 버튼(2026-12-10 확정): 아우터·원피스·상의·하의 (룩북 정렬 분류와 동일)
+  const APPAREL_BODY_GROUPS = { '아우터': ['아우터자켓', '재킷', '가디건', '판초', '베스트'], '원피스': ['우븐드레스', '니트드레스'],
+    '상의': ['우븐탑', '니트탑', '져지탑', '셔츠'], '하의': ['우븐팬츠', '우븐스커트', '니트팬츠'] };
   const bodyOk = s => state.body === 'ALL' || bodyGroup(s) === state.body || (APPAREL_BODY_GROUPS[state.body] || []).includes(bodyGroup(s));
   const attrLabel = s => ATTR_LABEL[s.attr] || s.attr || '';
   const ATTR_MULTI = { 'COTTON LINEN BLEND': ['코튼', '린넨'], 'CASHMERE BLEND & WOOL': ['캐시미어', '울'] };   // 두 소재에 중복으로 들어가는 혼방
@@ -120,7 +120,7 @@
       const months = Object.keys(TREE[state.material] || {}).filter(m => m !== '99').sort((a, b) => monthRank(a) - monthRank(b));
       topRow = `<span class="flabel">출고월</span>${chip('month', 'ALL', '전체', mt, state.month === 'ALL')}${months.map(m => chip('month', m, m + '월', mc[m] || 0, state.month === m)).join('')}`;
     }
-    let bodyRow = '';   // 복종 칩은 기획명 줄 아래(의류는 아우터·우븐·니트 그룹 칩 포함)
+    let bodyRow = '';   // 복종 칩은 기획명 줄 아래(의류는 아우터·원피스·상의·하의 그룹 칩 포함)
     if (state.plan !== 'ALL') {
       const known = FILTER_ORDER[state.plan] || [];
       const list = known.concat(Object.keys(bc).filter(g => !known.includes(g)));
@@ -178,7 +178,7 @@
       : `<div class="swatch-row">${s.colors.map(chipOf).join('')}</div>`;
     return `
     <div class="simple-card" onclick="openDetailProduct('${s.item_code}')">
-      <div class="simple-thumb${s.plan === '의류' ? ' apparel' + (s.season_tab === 'AW26' ? ' sq' : '') : ''}">${(s.plan === '의류' ? s.image : (hero && hero.image)) ? `<img src="${s.plan === '의류' ? s.image : hero.image}" alt="${attr(s.name_sjg)}">` : '<div class="noimg"></div>'}${s.plan === '의류' && s.channel ? `<span class="ch-chip">${s.channel}</span>` : ''}${rmBadge(s.item_code)}</div>
+      <div class="simple-thumb${s.plan === '의류' ? ' apparel' + (s.season_tab === 'AW26' ? ' sq' : '') : ''}">${(s.plan === '의류' ? s.image : (hero && hero.image)) ? `<img src="${s.plan === '의류' ? s.image : hero.image}" alt="${attr(s.name_sjg)}">` : '<div class="noimg"></div>'}${s.plan === '의류' && s.channel ? `<span class="ch-chip">${s.channel}</span>` : ''}${s.plan !== '의류' && s.op ? `<span class="ch-chip">${esc(s.op[0])}${s.op.length > 1 ? ' 외' : ''}</span>` : ''}${rmBadge(s.item_code)}</div>
       <div class="simple-body">
         <div class="simple-name">${s.name_sjg}${s.seasons && s.seasons.includes('R27') ? ' <span class="season-badge">R27</span>' : ''}</div>
         <div class="simple-name-kr">${s.name_kr}</div>

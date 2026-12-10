@@ -91,6 +91,12 @@ for code, s in flat.items():
         cache[k] = o
     styles[code] = cache[k]
 
+# 운영 채널 표기: '백화점몰 제외' = 백화점 온라인몰만 빼고 판매(사용자 확정 2026-12-10). 카드 배지용 s["op"] = 컬러별 운영 채널(전 채널 제외) 중복 제거
+for _s in styles.values():
+    for _c in _s["colors"]:
+        if _c.get("op_channel") == "백화점몰 제외": _c["op_channel"] = "백화점 온라인몰 제외"
+    _op = list(dict.fromkeys(c["op_channel"] for c in _s["colors"] if c.get("op_channel")))
+    if _op: _s["op"] = _op
 # 오프라인·자사몰 단독 칩: 운영 채널이 '백화점·자사몰 단독'인 컬러가 하나라도 있는 상품(사용자 확정 2026-12-10)
 for _s in styles.values():
     if any(c.get("op_channel") == "백화점·자사몰 단독" for c in _s["colors"]): _s["offline"] = 1
