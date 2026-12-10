@@ -48,9 +48,9 @@
   Object.entries(TREE).forEach(([mat, months]) => { if (mat !== 'ICONIC') Object.entries(months).forEach(([mo, weeks]) => Object.values(weeks).forEach(w => w.stories.forEach(g => g.styles.forEach(c => { MONTH_OF[c] = mo; })))); });
   const monthOf = s => MONTH_OF[s.item_code];
   const monthOk = s => state.month === 'ALL' || String(monthOf(s)) === state.month;
-  const CHANNELS = ['오프라인 단독', '온라인 단독', '아울렛 전용'];
+  const CHANNELS = ['오프라인·자사몰 단독', '온라인 단독', '아울렛 전용'];
   const colorOk = s => !state.color || s.colors.some(c => state.color.codes.includes(c.color_code));   // 시즌 컬러칩 필터(시즌 테마 탭에서 선택)
-  const chOk = s => state.ch === 'ALL' || s.channel === state.ch;
+  const chOk = s => state.ch === 'ALL' || s.channel === state.ch || (state.ch === '오프라인·자사몰 단독' && !!s.offline);
   const CG_OF = { '코어': '코어', 'NEW': 'NEW 시즌' };
   const grpOk = s => state.grp === 'ALL' || s.material !== 'ICONIC' || (state.grp === '단종' ? DISC_MAP.has(s.name_sjg) : s.colors.some(c => c.cgroup === CG_OF[state.grp]));
   // 아이코닉: 단종 예정 12개(AW27 중단 / ERIN만 AW28 중단) — '단종 예정' 구분 버튼에서만 보이고 딱지가 붙는다
@@ -143,8 +143,8 @@
       html += `<div class="fchips"><span class="flabel">소재</span>${chip('attr', 'ALL', '전체', attrTotal, state.attr === 'ALL')}${groupChips}${attrLabels.map(l => chip('attr', l, l, ac[l], state.attr === l)).join('')}</div>`;
     }
     let chRow = '';
-    if (state.material === 'COLLECTION_SS27') {   // 채널: 오프라인 단독 / 온라인 단독 / 아울렛 전용(해당 상품이 없는 칩은 흐리게)
-      const cc = {}; eachStyle(state.material, s => { if (s.channel) cc[s.channel] = (cc[s.channel] || 0) + 1; });
+    if (state.material === 'COLLECTION_SS27') {   // 채널: 오프라인·자사몰 단독 / 온라인 단독 / 아울렛 전용(해당 상품이 없는 칩은 흐리게)
+      const cc = {}; eachStyle(state.material, s => { if (s.channel) cc[s.channel] = (cc[s.channel] || 0) + 1; if (s.offline) cc['오프라인·자사몰 단독'] = (cc['오프라인·자사몰 단독'] || 0) + 1; });
       chRow = `<span class="flabel">채널</span>${chip('ch', 'ALL', '전체', 1, state.ch === 'ALL')}${CHANNELS.map(c => chip('ch', c, c, cc[c] || 0, state.ch === c)).join('')}`;
     }
     document.getElementById('catPlanRow').innerHTML = topRow;

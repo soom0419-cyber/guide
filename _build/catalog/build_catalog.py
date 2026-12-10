@@ -91,6 +91,10 @@ for code, s in flat.items():
         cache[k] = o
     styles[code] = cache[k]
 
+# 오프라인·자사몰 단독 칩: 운영 채널이 '백화점·자사몰 단독'인 컬러가 하나라도 있는 상품(사용자 확정 2026-12-10)
+for _s in styles.values():
+    if any(c.get("op_channel") == "백화점·자사몰 단독" for c in _s["colors"]): _s["offline"] = 1
+
 # ---- 의류: 의류_입력양식.xlsx + 사진 폴더 -> 같은 STYLES/TREE/STORIES 모양으로 합친다(데이터가 있을 때만 의류 탭이 생김) ----
 import sys; sys.path.insert(0, HERE)
 import build_apparel
