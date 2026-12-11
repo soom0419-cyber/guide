@@ -415,3 +415,12 @@ body.lk-open { overflow: hidden; }
 .lk-grid.sorting .lk-card { cursor: grab; }
 .lk-grid.sorting .lk-card.drag { opacity: .35; }
 .lk-grid.sorting .lk-card.over .lk-img { outline: 2px solid var(--ink); outline-offset: -2px; }
+
+/* 룩북 사진 옆으로 넘기기(같은 폴더 ● 컷 전부) */
+.lk-view .lk-photo .lk-strip { position: absolute; inset: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.lk-view .lk-photo .lk-strip::-webkit-scrollbar { display: none; }
+.lk-view .lk-photo .lk-strip img.lk-main { position: static; flex: 0 0 100%; width: 100%; height: 100%; scroll-snap-align: start; object-fit: cover; object-position: 50% 30%; }
+.lk-view .lk-count { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); background: rgba(0,0,0,.6); color: #fff; font-size: 13px; padding: 3px 10px; border-radius: 999px; pointer-events: none; font-variant-numeric: tabular-nums; }
+.lk-view .lk-sp, .lk-view .lk-sn { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; font-size: 26px; line-height: 1; cursor: pointer; z-index: 2; }
+.lk-view .lk-sp { left: 8px; } .lk-view .lk-sn { right: 8px; }
+.lk-view .lk-sp[hidden], .lk-view .lk-sn[hidden] { display: none; }

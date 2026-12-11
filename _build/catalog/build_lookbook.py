@@ -82,6 +82,14 @@ def _ss27(img_dir, styles):
             fp = os.path.join(img_dir, n)
             if not os.path.exists(fp): open(fp, "wb").write(raw)
             outs.append("catalog-img/" + n)
+        shots = [outs[0]]                                           # 같은 폴더의 ● 컷 전부(대표 컷이 맨 앞), 옆으로 넘겨 보기
+        for g in sorted(x for x in os.listdir(d) if x.startswith("●") and x != f and x.lower().endswith((".jpg", ".jpeg"))):
+            m = Image.open(os.path.join(d, g)); m.draft("RGB", (2000, 2600)); m = ImageOps.exif_transpose(m).convert("RGB"); m.thumbnail((1500, 1500), Image.LANCZOS)
+            b = BytesIO(); m.save(b, "JPEG", quality=78, optimize=True, progressive=True)
+            raw = b.getvalue(); n = hashlib.sha1(raw).hexdigest()[:12] + ".jpg"
+            fp = os.path.join(img_dir, n)
+            if not os.path.exists(fp): open(fp, "wb").write(raw)
+            shots.append("catalog-img/" + n)
         items = []
         for grp, suf, q in SS27_ITEMS.get(str(no), []):          # 사진-상품 대조로 추정 매칭(q=1: 확인 필요 -> 화면에 ? 표시)
             c = suf if suf in styles else next((k for k in sorted(styles) if k[4:] == suf and styles[k].get("season_tab") == "SS27"), None)
@@ -89,7 +97,7 @@ def _ss27(img_dir, styles):
             it = {"grp": grp, "code": c}
             if q: it["q"] = 1
             items.append(it)
-        looks.append({"no": no, "items": items, "image": outs[0], "thumb": outs[1]})
+        looks.append({"no": no, "items": items, "image": outs[0], "thumb": outs[1], "gallery": shots})
     print(f"[룩북 SS27] 착장 {len(looks)}개 / 아이템 {sum(len(l['items']) for l in looks)}개(추정, ? {sum(1 for l in looks for i in l['items'] if i.get('q'))}개)")
     return {"SS27": {"looks": looks}}
 

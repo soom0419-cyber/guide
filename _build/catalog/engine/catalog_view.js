@@ -662,6 +662,7 @@
       else if (act === 'next') openLook(lkIdx + 1);
       else if (act === 'item') openDetailProduct(a.dataset.code);
       else if (act === 'edit') lkEdit();
+      else if (act === 'sprev' || act === 'snext') { const st = el.querySelector('.lk-strip'); if (st) st.scrollBy({ left: (act === 'snext' ? 1 : -1) * st.clientWidth, behavior: 'smooth' }); }
     });
     document.addEventListener('keydown', e => {
       if (el.hidden || document.getElementById('detail-overlay').classList.contains('active')) return;
@@ -683,10 +684,13 @@
       <div class="lk-top"><button type="button" class="lk-back" data-act="close" aria-label="룩북 목록으로">←</button>
         ${lkCanEdit() ? '<button type="button" class="lk-editbtn" data-act="edit">편집</button>' : ''}<div class="lk-nav"><button type="button" data-act="prev" aria-label="이전 룩" ${i === 0 ? 'disabled' : ''}>‹</button><button type="button" data-act="next" aria-label="다음 룩" ${i === looks.length - 1 ? 'disabled' : ''}>›</button></div></div>
       <div class="lk-body${l.items.length ? '' : ' no-items'}">
-        <div class="lk-photo">${l.image ? `<img class="lk-main" src="${attr(l.image)}" alt="">` : ''}</div>
+        <div class="lk-photo">${(l.gallery && l.gallery.length > 1) ? `<div class="lk-strip">${l.gallery.map((u, k) => `<img class="lk-main" src="${attr(u)}" alt="" ${k ? 'loading="lazy"' : ''}>`).join('')}</div><span class="lk-count">1 / ${l.gallery.length}</span><button type="button" class="lk-sp" data-act="sprev" aria-label="이전 사진">‹</button><button type="button" class="lk-sn" data-act="snext" aria-label="다음 사진">›</button>` : l.image ? `<img class="lk-main" src="${attr(l.image)}" alt="">` : ''}</div>
         <div class="lk-items" style="--n:${l.items.length};--cols:${l.items.length <= 4 ? 2 : 3}">${l.items.map(it => { const s = STYLES[it.code]; if (!s) return ''; const im = lkItemImg(s, it.color);
           return `<button type="button" class="lk-item" data-act="item" data-code="${attr(it.code)}"><span class="lk-thumb">${im ? `<img src="${attr(im)}" alt="" loading="lazy">` : ''}</span>${it.q ? '<span class="lk-q" title="컬러 추정(확인 필요)">?</span>' : ''}<span class="lk-info"><b>${esc(s.name_kr || s.name_sjg)}</b><i>${esc(it.grp)}</i></span></button>`; }).join('')}</div>
       </div>`;
+    const st = el.querySelector('.lk-strip');
+    if (st) st.addEventListener('scroll', () => { const k = Math.round(st.scrollLeft / st.clientWidth), c = el.querySelector('.lk-count'); if (c) c.textContent = (k + 1) + ' / ' + st.children.length; const pv = el.querySelector('.lk-sp'), nx = el.querySelector('.lk-sn'); if (pv) pv.hidden = k === 0; if (nx) nx.hidden = k === st.children.length - 1; }, { passive: true });
+    { const pv = el.querySelector('.lk-sp'); if (pv) pv.hidden = true; }
     el.hidden = false; document.body.classList.add('lk-open'); el.scrollTop = 0;
     try { if (wasOpen) history.replaceState({ lk: i }, '', location.href); else history.pushState({ lk: i }, '', location.href); } catch (e) {}
   }
