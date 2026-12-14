@@ -54,7 +54,7 @@ COLORS = json.load(open(os.path.join(HERE, "lookbook_colors.json"), encoding="ut
 
 
 # ---- SS27: 율리아 이신 촬영 셀렉 폴더(01~40)의 ● 파일 중 폴더당 1컷(전신 + 모자/가방 착용), 용량 줄여서 사용 ----
-SS27_ROOT = os.environ.get("LOOKBOOK_SS27_IMG") or os.path.join("Z:" + os.sep, "★브랜드 기획실", "마케팅", "2. PR", "● 룩북 촬영", "SS27", "촬영 컷", "261126 율리아 이신", "셀렉")
+SS27_ROOT = os.environ.get("LOOKBOOK_SS27_IMG") or os.path.join("Z:" + os.sep, "★브랜드 기획실", "마케팅", "2. PR", "● 룩북", "SS27", "촬영 컷", "261126 율리아 이신", "셀렉")
 SS27_PICK = {1: "0137", 2: "0192", 3: "0388", 4: "0509", 5: "0545", 6: "0751", 7: "0812", 8: "0850", 9: "0921", 10: "1016",
              11: "1055", 12: "1112", 13: "1202", 14: "1249", 15: "1324", 16: "1333", 17: "1371", 18: "1474", 19: "1525", 20: "1542",
              21: "1622", 22: "1699", 23: "1759", 24: "1781", 25: "1821", 26: "1901", 27: "1926", 28: "2035", 29: "2095", 30: "2111",
@@ -106,11 +106,11 @@ def _kn(s):
     return re.sub(r"[\s()\[\]\.,]|\(M\)|\(U\)|스튜디오|STUDIO", "", str(s or "").upper())
 
 
-def _shot(path, img_dir):
+def _shot(path, img_dir, thumb=True):
     from PIL import Image, ImageOps
     im = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
     outs = []
-    for px, q in ((1500, 82), (800, 78)):
+    for px, q in (((1500, 82), (800, 78)) if thumb else ((1500, 78),)):
         t = im.copy(); t.thumbnail((px, px), Image.LANCZOS)
         b = BytesIO(); t.save(b, "JPEG", quality=q, optimize=True, progressive=True)
         raw = b.getvalue(); n = hashlib.sha1(raw).hexdigest()[:12] + ".jpg"
@@ -118,7 +118,7 @@ def _shot(path, img_dir):
         if not os.path.exists(fp):
             open(fp, "wb").write(raw)
         outs.append("catalog-img/" + n)
-    return {"full": outs[0], "thumb": outs[1]}
+    return {"full": outs[0], "thumb": outs[1] if thumb else None}
 
 
 def build(styles, img_dir):
@@ -180,6 +180,11 @@ def build(styles, img_dir):
             if fs:
                 _f = fs[min(k, len(fs) - 1)]; _hi = os.path.join(d, re.sub(r"_1000(\.jpe?g)$", r"_1500\1", _f, flags=re.I))   # 1500px 원본이 있으면 그것으로
                 l["shots"].append(_shot(_hi if os.path.exists(_hi) else os.path.join(d, _f), img_dir)); n_shot += 1
+                gal = [l["shots"][0]["full"]]                # 룩 열면 옆으로 넘겨 보는 폴더 내 _1500 전체(대표 컷 먼저, 나머지 파일명순). 목록 썸네일은 기존 그대로
+                for f in sorted(x for x in os.listdir(d) if re.search(r"_1500\.jpe?g$", x, re.I)):
+                    if f == os.path.basename(_hi): continue
+                    gal.append(_shot(os.path.join(d, f), img_dir, False)["full"])
+                l["gallery"] = gal
         l["image"] = l["shots"][0]["full"] if l["shots"] else None
         l["thumb"] = l["shots"][0]["thumb"] if l["shots"] else None
     out = [l for no, l in sorted(looks.items()) if l["items"] or l["shots"]]
