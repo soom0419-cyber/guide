@@ -555,6 +555,10 @@
   const lkBest = c => c && ((c.gallery && c.gallery[0]) || c.image);   // 목록 타일: 고화질(상세용 900px) 우선, 없으면 작은 이미지
   const lkItemImg = (s, color) => { if (!s) return null; const c = color && s.colors.find(x => x.color_code === color && x.image); return c ? lkBest(c) : (s.plan === '의류' ? s.image : lkBest(s.colors.find(x => x.image))); };
   let lkKey = null, lkIdx = 0;
+  ﻿const LK_TYPE = {"AW26:1":"CITY","AW26:2":"WEEKEND","AW26:3":"CITY","AW26:4":"WEEKEND","AW26:5":"WEEKEND","AW26:6":"WEEKEND","AW26:7":"CITY","AW26:8":"CITY","AW26:9":"CITY","AW26:10":"CITY","AW26:12":"CITY","AW26:13":"CITY","AW26:14":"WEEKEND","AW26:15":"CITY","AW26:16":"WEEKEND","AW26:17":"WEEKEND","AW26:18":"WEEKEND","AW26:19":"WEEKEND","AW26:20":"CITY","AW26:21":"WEEKEND","AW26:22":"CITY","AW26:23":"WEEKEND","AW26:24":"CITY","AW26:25":"ELEVATED","AW26:26":"ELEVATED","AW26:27":"CITY","AW26:28":"WEEKEND","AW26:29":"WEEKEND","AW26:30":"WEEKEND","AW26:31":"CITY","AW26:32":"CITY","SS27:1":"CITY","SS27:2":"CITY","SS27:3":"WEEKEND","SS27:4":"WEEKEND","SS27:5":"WEEKEND","SS27:6":"WEEKEND","SS27:7":"WEEKEND","SS27:8":"CITY","SS27:9":"CITY","SS27:10":"CITY","SS27:11":"WEEKEND","SS27:12":"WEEKEND","SS27:13":"CITY","SS27:14":"VACANCE","SS27:15":"CITY","SS27:16":"WEEKEND","SS27:17":"WEEKEND","SS27:18":"CITY","SS27:19":"CITY","SS27:20":"CITY","SS27:21":"WEEKEND","SS27:22":"CITY","SS27:23":"ELEVATED","SS27:24":"ELEVATED","SS27:25":"CITY","SS27:26":"CITY","SS27:27":"ELEVATED","SS27:28":"CITY","SS27:29":"WEEKEND","SS27:30":"VACANCE","SS27:31":"CITY","SS27:32":"VACANCE","SS27:33":"VACANCE","SS27:34":"WEEKEND","SS27:35":"VACANCE","SS27:36":"VACANCE","SS27:37":"WEEKEND","SS27:38":"CITY","SS27:39":"WEEKEND","SS27:40":"WEEKEND"};   // 룩북 무드 구분 (엑셀 기준)
+  const LK_TYPES = ['WEEKEND', 'ELEVATED', 'CITY', 'VACANCE'], lkFilter = {};
+  const lkOk = (k, l) => !lkFilter[k] || LK_TYPE[k + ':' + l.no] === lkFilter[k];
+  const lkStep = (d, from) => { const ls = lookbookOf(lkKey).looks; for (let j = (from == null ? lkIdx : from) + d; j >= 0 && j < ls.length; j += d) if (lkOk(lkKey, ls[j])) return j; return -1; };
 
   // ---------------- 룩북 아이템 편집: ADMIN·김수용만. 저장 = 구글 시트(Apps Script). LK_API 비면 이 브라우저(localStorage)에만 저장 ----------------
   const LK_API = 'https://script.google.com/macros/s/AKfycbzfNTr_tU2NK-blzl84lpD7CiKrCQWtivi7cB4riFP8F5euZD0kbeIRuMZ250Yy0GDy/exec';   // ponytail: 배포한 Apps Script /exec URL을 여기에 (apps-script/lookbook_Code.gs 참고). 키 없이 공개 — 필요하면 토큰 추가
@@ -632,7 +636,11 @@
   function renderLookbook(lk, key) {
     lkKey = key; lkEl = lk;
     const looks = lookbookOf(key).looks, can = lkCanEdit();
-    lk.innerHTML = `${looks.some(l => l.items.length) ? '<p class="lk-hint">모델컷을 누르면 착장 정보를 확인할 수 있습니다.</p>' : ''}${can ? `<div class="lk-sortbar"><button type="button" class="lk-sortbtn">${lkSorting ? '순서 편집 완료' : '순서 편집'}</button><span class="lk-sorthint">${lkSorting ? '룩을 끌어서 원하는 위치에 놓으세요.' : ''}</span></div>` : ''}<div class="lk-grid${lkSorting ? ' sorting' : ''}">${looks.map((l, i) => `<button type="button" class="lk-card" data-i="${i}" ${lkSorting ? 'draggable="true"' : ''} aria-label="룩 ${l.no} 보기"><span class="lk-img">${l.thumb ? `<img src="${attr(l.thumb)}" alt="" loading="lazy" draggable="false">` : ''}</span><span class="lk-no">LOOK ${l.no}</span></button>`).join('')}</div>`;
+    const types = LK_TYPES.filter(t => looks.some(l => LK_TYPE[key + ':' + l.no] === t)), cur = lkFilter[key] || '';
+    if (cur && !types.includes(cur)) lkFilter[key] = '';
+    const fbar = types.length ? `<div class="lk-filter">${['', ...types].map(t => `<button type="button" data-f="${t}" class="${(lkFilter[key] || '') === t ? 'on' : ''}">${t || 'ALL'}</button>`).join('')}</div>` : '';
+    lk.innerHTML = `${fbar}${looks.some(l => l.items.length) ? '<p class="lk-hint">모델컷을 누르면 착장 정보를 확인할 수 있습니다.</p>' : ''}${can && !lkFilter[key] ? `<div class="lk-sortbar"><button type="button" class="lk-sortbtn">${lkSorting ? '순서 편집 완료' : '순서 편집'}</button><span class="lk-sorthint">${lkSorting ? '룩을 끌어서 원하는 위치에 놓으세요.' : ''}</span></div>` : ''}<div class="lk-grid${lkSorting ? ' sorting' : ''}">${looks.map((l, i) => !lkOk(key, l) ? '' : `<button type="button" class="lk-card" data-i="${i}" ${lkSorting ? 'draggable="true"' : ''} aria-label="룩 ${l.no} 보기"><span class="lk-img">${l.thumb ? `<img src="${attr(l.thumb)}" alt="" loading="lazy" draggable="false">` : ''}</span><span class="lk-no">LOOK ${l.no}</span></button>`).join('')}</div>`;
+    lk.querySelectorAll('.lk-filter button').forEach(b => b.onclick = () => { lkFilter[key] = b.dataset.f; lkSorting = false; renderLookbook(lk, key); });
     lk.querySelectorAll('.lk-card').forEach(b => b.onclick = () => { if (!lkSorting) openLook(+b.dataset.i); });
     const sb = lk.querySelector('.lk-sortbtn'); if (sb) sb.onclick = () => { lkSorting = !lkSorting; renderLookbook(lk, key); };
     if (!lkSorting) return;
@@ -658,15 +666,15 @@
       const a = e.target.closest('[data-act]'); if (!a) return;
       const act = a.dataset.act;
       if (act === 'close') closeLook();
-      else if (act === 'prev') openLook(lkIdx - 1);
-      else if (act === 'next') openLook(lkIdx + 1);
+      else if (act === 'prev') openLook(lkStep(-1));
+      else if (act === 'next') openLook(lkStep(1));
       else if (act === 'item') openDetailProduct(a.dataset.code);
       else if (act === 'edit') lkEdit();
       else if (act === 'sprev' || act === 'snext') { const st = el.querySelector('.lk-strip'); if (st) st.scrollBy({ left: (act === 'snext' ? 1 : -1) * st.clientWidth, behavior: 'smooth' }); }
     });
     document.addEventListener('keydown', e => {
       if (el.hidden || document.getElementById('detail-overlay').classList.contains('active')) return;
-      if (e.key === 'Escape') closeLook(); else if (e.key === 'ArrowLeft') openLook(lkIdx - 1); else if (e.key === 'ArrowRight') openLook(lkIdx + 1);
+      if (e.key === 'Escape') closeLook(); else if (e.key === 'ArrowLeft') openLook(lkStep(-1)); else if (e.key === 'ArrowRight') openLook(lkStep(1));
     });
     window.addEventListener('popstate', () => { if (!el.hidden && !(history.state && history.state.lk != null)) hideLook(); });   // 브라우저 뒤로가기 = 룩북 목록으로
     return el;
@@ -682,7 +690,7 @@
     l.items.forEach(it => { let g = groups.find(x => x.grp === it.grp); if (!g) groups.push(g = { grp: it.grp, items: [] }); g.items.push(it); });
     el.innerHTML = `
       <div class="lk-top"><button type="button" class="lk-back" data-act="close" aria-label="룩북 목록으로">←</button>
-        ${lkCanEdit() ? '<button type="button" class="lk-editbtn" data-act="edit">편집</button>' : ''}<div class="lk-nav"><button type="button" data-act="prev" aria-label="이전 룩" ${i === 0 ? 'disabled' : ''}>‹</button><button type="button" data-act="next" aria-label="다음 룩" ${i === looks.length - 1 ? 'disabled' : ''}>›</button></div></div>
+        ${lkCanEdit() ? '<button type="button" class="lk-editbtn" data-act="edit">편집</button>' : ''}<div class="lk-nav"><button type="button" data-act="prev" aria-label="이전 룩" ${lkStep(-1, i) < 0 ? 'disabled' : ''}>‹</button><button type="button" data-act="next" aria-label="다음 룩" ${lkStep(1, i) < 0 ? 'disabled' : ''}>›</button></div></div>
       <div class="lk-body${l.items.length ? '' : ' no-items'}">
         <div class="lk-photo">${(l.gallery && l.gallery.length > 1) ? `<div class="lk-strip">${l.gallery.map((u, k) => `<img class="lk-main" src="${attr(u)}" alt="" ${k ? 'loading="lazy"' : ''}>`).join('')}</div><span class="lk-count">1 / ${l.gallery.length}</span><button type="button" class="lk-sp" data-act="sprev" aria-label="이전 사진">‹</button><button type="button" class="lk-sn" data-act="snext" aria-label="다음 사진">›</button>` : l.image ? `<img class="lk-main" src="${attr(l.image)}" alt="">` : ''}</div>
         <div class="lk-items" style="--n:${l.items.length};--cols:${l.items.length <= 4 ? 2 : 3}">${l.items.map(it => { const s = STYLES[it.code]; if (!s) return ''; const im = lkItemImg(s, it.color);
