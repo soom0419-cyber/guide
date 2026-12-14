@@ -99,7 +99,10 @@
       if (!ok) { showError('아이디 또는 비밀번호가 맞지 않습니다. 매장은 매장코드, 본사는 이름을 입력했는지 확인해주세요.'); pwInput.value = ''; }
     };
     if (!user) { setTimeout(function () { done(false); }, 600); return; }
+    // 비밀번호는 대소문자 구분 없이 허용: 입력 그대로 → 안 맞으면 소문자로 한 번 더 (계정 비밀번호는 소문자로 저장해 둔 것만 해당)
     derive(code, pw, user.salt, user.iter).then(function (h) {
+      return h === user.hash || pw === pw.toLowerCase() ? h : derive(code, pw.toLowerCase(), user.salt, user.iter);
+    }).then(function (h) {
       if (h === user.hash) {
         try {
           localStorage.setItem(KEY, JSON.stringify({ code: user.code, h: user.hash, exp: Date.now() + DAYS * 86400000 }));
