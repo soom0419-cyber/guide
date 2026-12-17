@@ -212,6 +212,11 @@ for _k, _v in season_colors.build().items():
         guide[_k]['colors'] = _v
 import ref_colors
 ref_color_bg = ref_colors.build()
+# 컬러칩 색이 비어 있는 컬러는 품번·컬러코드 메뉴(reference.html)의 칩 색으로 채운다
+for _s in styles.values():
+    for _c in _s.get("colors", []):
+        if not _c.get("swatch") and ref_color_bg.get(_c.get("color_code")):
+            _c["swatch"] = ref_color_bg[_c["color_code"]]
 _gn = os.path.join(HERE, 'group_names.json')
 group_names = json.load(open(_gn, encoding='utf-8')) if os.path.exists(_gn) else {}
 
