@@ -137,7 +137,7 @@ h2 small{font-weight:400;font-size:13px;color:var(--ink-soft);margin-left:6px}
   <p class="sub">모자 둘레는 눈살점에서 뒤통수 돌출점을 지나도록 측정한 값이며, 오차는 ±0.5cm입니다.</p>
   <div class="trio">
     <div class="card"><h3>모자 사이즈<span class="note"> 헬렌카민스키</span></h3>
-      <table><tr><td>OS</td><td>57.5cm</td></tr><tr><td>ME</td><td>57.5cm</td></tr><tr><td>LA</td><td>59.5cm</td></tr></table></div>
+      <table><tr><td>OS</td><td>57-58cm</td></tr><tr><td>SS</td><td>55.5cm</td></tr><tr><td>ME</td><td>57.5cm</td></tr><tr><td>LA</td><td>59.5cm</td></tr><tr><td>XL</td><td>61.5cm</td></tr></table></div>
     <div class="card"><h3>모자 챙 기준</h3>
       <table><tr><td>작은챙</td><td>7cm 이하</td></tr><tr><td>중간챙</td><td>7.5 ~ 10.5cm</td></tr><tr><td>큰챙</td><td>11cm 이상</td></tr></table>
       <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div></div>
@@ -175,7 +175,7 @@ var SEG=[
  {k:'num',pos:'7~10',lb:'품번',cd:'1131',rows:[['뒷자리 1','아이코닉'],['뒷자리 5','컬렉션']]},
  {k:'ro',pos:'11',lb:'리오더',cd:'0',rows:[['0','메인'],['1','리오더 1차'],['2','리오더 2차'],['3','리오더 3차']]},
  {k:'col',pos:'12~13',lb:'컬러',cd:'BK',rows:null,link:['#cl','컬러코드표 바로가기']},
- {k:'size',pos:'14~15',lb:'사이즈',cd:'OS',rows:[['OS','57.5cm'],['XS',''],['SS',''],['ME','57.5cm'],['LA','59.5cm'],['XL','']]}
+ {k:'size',pos:'14~15',lb:'사이즈',cd:'OS',rows:[['OS','57-58cm'],['XS',''],['SS','55.5cm'],['ME','57.5cm'],['LA','59.5cm'],['XL','61.5cm']]}
 ];
 var BJ=[
  ['A1','클로슈작은챙'],['AC','액세서리'],['B1','클로슈중간챙'],['C1','클로슈큰챙'],['E1','바이저중간챙'],['F1','바이저큰챙'],
@@ -220,7 +220,7 @@ var APP=[['MT','MINT','민트','#a8d5c2'],['KH','KHAKI','카키','#8a8a5c'],['GN
 APP.forEach(function(c){COLORS.push({g:'base',code:c[0],en:c[1],kr:c[2],bg:c[3],ss:1,tag:'SS27 의류'})});
 CARRY.forEach(function(c){COLORS.push({g:'carry',code:c[0],en:c[1],kr:c[2],bg:'linear-gradient(135deg,'+HAT[c[3]]+' 0 50%,'+c[4]+' 50% 100%)',ss:c[5]?1:0})});
 COLORS.forEach(function(c){CMAP[c.code]=c});
-var SZ={OS:'57.5cm',XS:'',SS:'',ME:'57.5cm',LA:'59.5cm',XL:''};
+var SZ={OS:'57-58cm',XS:'',SS:'55.5cm',ME:'57.5cm',LA:'59.5cm',XL:'61.5cm'};
 
 /* ---------- 품번 15자리 ---------- */
 var strip=$('#strip'),segd=$('#segd');
